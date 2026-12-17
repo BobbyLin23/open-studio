@@ -1,0 +1,121 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "vue-sonner/style.css";
+@import "shadcn-vue/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    /* OpenStudio tokens (from Paper "OpenStudio — MVP") */
+    --color-void: #080908;
+    --color-stage: #101110;
+    --color-surface: #181A18;
+    --color-surface-2: #20231F;
+    --color-line: #2A2D28;
+    --color-line-strong: #3D4239;
+    --color-chalk: #F3F5EE;
+    --color-ash: #989E93;
+    --color-faint: #6F756C;
+    --color-lime: #D8FF3E;
+    --color-lime-ink: #101300;
+    --color-coral: #FF6B57;
+    --color-sky: #9BD7FF;
+    --color-panel: #0C0D0C;
+    --color-topbar: #0A0B0A;
+    --font-display: 'Inter Tight', 'Inter', system-ui, sans-serif;
+    --font-sans: 'Inter', system-ui, sans-serif;
+    --font-heading: var(--font-display);
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    /* shadcn-vue semantic tokens */
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+    --background: #080908;
+    --foreground: #F3F5EE;
+    --card: #181A18;
+    --card-foreground: #F3F5EE;
+    --popover: #141712;
+    --popover-foreground: #F3F5EE;
+    --primary: #D8FF3E;
+    --primary-foreground: #101300;
+    --secondary: #181A18;
+    --secondary-foreground: #F3F5EE;
+    --muted: #20231F;
+    --muted-foreground: #989E93;
+    --accent: #20231F;
+    --accent-foreground: #F3F5EE;
+    --destructive: #FF6B57;
+    --border: #2A2D28;
+    --input: #2A2D28;
+    --ring: #D8FF3E;
+    --chart-1: #D8FF3E;
+    --chart-2: #FF6B57;
+    --chart-3: #9BD7FF;
+    --chart-4: #989E93;
+    --chart-5: #6F756C;
+    --radius: 0.875rem;
+    --sidebar: #0C0D0C;
+    --sidebar-foreground: #F3F5EE;
+    --sidebar-primary: #D8FF3E;
+    --sidebar-primary-foreground: #101300;
+    --sidebar-accent: #20231F;
+    --sidebar-accent-foreground: #F3F5EE;
+    --sidebar-border: #2A2D28;
+    --sidebar-ring: #D8FF3E;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    }
+  html, body {
+    background-color: var(--background);
+    color: var(--foreground);
+    @apply font-sans;
+    }
+  body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    }
+}
