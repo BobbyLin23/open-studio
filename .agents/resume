@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+# This project needs no external authentication, tunnels, or backing services.
+# Dependencies are installed once by .agents/setup and kept in the orb snapshot.
+if [[ ! -x "$repo_root/node_modules/.bin/nuxt" ]]; then
+  echo "open-studio: dependencies are missing from this orb; run .agents/setup." >&2
+fi

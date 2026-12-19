@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$repo_root"
+
+step_start=$SECONDS
+log() {
+  printf '[setup +%ss] %s\n' "$((SECONDS - step_start))" "$*"
+}
+
+log "repository: $repo_root"
+
+if ! command -v bun >/dev/null 2>&1; then
+  log "bun not found; installing Bun"
+  export BUN_INSTALL="${BUN_INSTALL:-$HOME/.bun}"
+  curl -fsSL --compressed https://bun.sh/install | bash
+  export PATH="$BUN_INSTALL/bin:$PATH"
+fi
+
+if ! command -v node >/dev/null 2>&1; then
+  echo "Node.js is required for Nuxt but was not found on PATH." >&2
+  exit 1
+fi
+
+log "toolchain: bun $(bun --version), node $(node --version)"
+
+log "installing dependencies from bun.lock"
+bun install --frozen-lockfile
+
+if [[ ! -x node_modules/.bin/nuxt ]]; then
+  echo "bun install finished but node_modules/.bin/nuxt is missing." >&2
+  exit 1
+fi
+
+log "dependencies ready in $((SECONDS - step_start))s"
