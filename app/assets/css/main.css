@@ -105,6 +105,34 @@
     --sidebar-ring: #D8FF3E;
 }
 
+@keyframes progress-indeterminate {
+    0% {
+        transform: translateX(-120%);
+    }
+    100% {
+        transform: translateX(420%);
+    }
+}
+
+.progress-indeterminate {
+    animation: progress-indeterminate 1.6s ease-in-out infinite;
+}
+
+.studio-player:fullscreen {
+    width: 100vw;
+    height: 100vh;
+    border-radius: 0;
+    border-color: transparent;
+}
+
+.hide-scrollbar {
+    scrollbar-width: none;
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

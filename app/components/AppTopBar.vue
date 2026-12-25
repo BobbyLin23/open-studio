@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ChevronDown, Clapperboard, Folder, Globe, Plus } from '@lucide/vue'
 import { cn } from 'cn'
+import { useStudio } from '~/composables/useStudio'
 
 const props = defineProps<{
   active: 'studio' | 'explore'
@@ -12,6 +13,8 @@ const navItems = [
 ] as const
 
 const isStudio = computed(() => props.active === 'studio')
+const studio = useStudio()
+const activeTakeLabel = computed(() => studio.activeTake.value ? `Take ${String(studio.activeTake.value.number).padStart(2, '0')}` : 'New take')
 </script>
 
 <template>
@@ -40,7 +43,7 @@ const isStudio = computed(() => props.active === 'studio')
         <Folder class="size-3.5 shrink-0 text-ash" />
         <span class="truncate text-ash">Untitled project</span>
         <span class="text-faint">/</span>
-        <span class="truncate text-chalk">Take 03</span>
+        <span class="truncate text-chalk">{{ activeTakeLabel }}</span>
         <ChevronDown class="size-3 shrink-0 text-ash" />
       </template>
       <template v-else>
@@ -57,7 +60,7 @@ const isStudio = computed(() => props.active === 'studio')
     <div class="flex shrink-0 items-center gap-2.5">
       <span class="flex h-[30px] items-center gap-[7px] rounded-full border border-line px-[11px]">
         <span class="size-1.5 shrink-0 rounded-[3px] bg-lime" />
-        <span class="text-xs leading-4 text-ash">Local demo</span>
+        <span class="text-xs leading-4 text-ash">OpenRouter</span>
       </span>
 
       <Button
@@ -65,7 +68,7 @@ const isStudio = computed(() => props.active === 'studio')
         variant="outline"
         class="h-9 gap-[7px] rounded-[10px] border-line bg-surface px-3.5 text-[13px] leading-4 font-medium text-chalk hover:bg-surface-2 hover:text-chalk dark:bg-surface dark:border-line dark:hover:bg-surface-2"
       >
-        <NuxtLink to="/">
+        <NuxtLink to="/" @click="studio.startNewTake()">
           <Plus data-icon="inline-start" />
           New take
         </NuxtLink>

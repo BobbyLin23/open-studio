@@ -1,6 +1,6 @@
-# Nuxt Minimal Starter
+# OpenStudio
 
-Look at the [Nuxt documentation](https://nuxt.com/docs/getting-started/introduction) to learn more.
+OpenStudio is a Nuxt 4 video creation studio. The Create video workspace generates clips with **MiniMax Hailuo 3** (`minimax/hailuo-3`) through **OpenRouter** using the Vercel AI SDK and `@openrouter/ai-sdk-provider`.
 
 ## Setup
 
@@ -19,6 +19,20 @@ yarn install
 # bun
 bun install
 ```
+
+## Video generation
+
+1. Create an API key on [OpenRouter](https://openrouter.ai/settings/keys) and add it to `.env`:
+
+```bash
+OPENROUTER_API_KEY=your_key
+```
+
+The route uses `https://openrouter.ai` by default. Set `OPENROUTER_API_ORIGIN` in `.env` if you use an EU or US OpenRouter origin.
+
+`POST /api/generate-video` validates the prompt, aspect ratio (`16:9`, `9:16`, `1:1`), duration (`5`–`15` seconds; the composer offers 5, 8, and 12), and audio toggle, then calls `experimental_generateVideo` with `minimax/hailuo-3` at **2K**. OpenRouter runs the job asynchronously, the AI SDK polls the job, and the route downloads the result with the authenticated OpenRouter request before returning the MP4. Hailuo 3 costs about **$0.13/second** of generated video, so a 5-second test is roughly $0.65. OpenRouter holds the estimated cost against your in-flight budget when the job starts.
+
+> Video generation can take several minutes. If you deploy to a serverless platform with short function limits, raise the route's maximum duration so renders have time to finish.
 
 ## Development Server
 

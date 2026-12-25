@@ -15,64 +15,40 @@ export interface Preset {
   overlay: string
 }
 
-export interface Take {
-  id: string
-  label: string
-  image: string
-  position: string
-  time: string
-  state: 'ready' | 'rendering'
-  progress?: number
-}
+export const ASPECT_RATIOS = [
+  { value: '16:9', label: 'Landscape' },
+  { value: '9:16', label: 'Portrait' },
+  { value: '1:1', label: 'Square' },
+] as const
+
+export type AspectRatio = (typeof ASPECT_RATIOS)[number]['value']
+
+export const DURATION_OPTIONS = [5, 8, 12] as const
+export type DurationOption = (typeof DURATION_OPTIONS)[number]
+
+export const STUDIO_MODEL = {
+  id: 'minimax/hailuo-3',
+  name: 'Hailuo 3',
+  provider: 'OpenRouter',
+} as const
+
+export const RESOLUTION_LABEL = '2K'
 
 export const PROMPT_TEXT
   = 'A woman turns toward the camera in a sunlit garden, slow push in, warm lens bloom, wind in her hair, quiet golden-hour mood.'
 
-export const PROMPT_TAGS = ['#golden-hour', '#portrait']
-
-export const PROMPT_SUGGESTIONS = ['Neon alley', 'Product macro', 'Runner at dawn']
-
-export const RECIPE_ROWS = [
-  { label: 'Preset', value: 'Slow Push' },
-  { label: 'Model', value: 'Aperture 2.0' },
-  { label: 'Format', value: '16:9 · 1080p' },
-  { label: 'Length', value: '8 seconds' },
-  { label: 'Audio', value: 'Ambient + sync' },
-]
-
-export const RECENT_TAKES: Take[] = [
+export const PROMPT_SUGGESTIONS = [
   {
-    id: 'take-03',
-    label: 'TAKE 03',
-    image: '/images/slow-push.jpg',
-    position: '50% 28%',
-    time: '0:08',
-    state: 'ready',
+    label: 'Neon alley',
+    prompt: 'A lone figure walks through a rain-slicked neon alley at night, slow tracking shot, reflections on wet asphalt, moody cyan and magenta glow, shallow depth of field.',
   },
   {
-    id: 'take-02',
-    label: 'TAKE 02',
-    image: '/images/take-02.jpg',
-    position: '50% 30%',
-    time: '0:08',
-    state: 'ready',
+    label: 'Product macro',
+    prompt: 'A glass perfume bottle on a black stone pedestal, macro lens orbit, soft studio rim light, slow drifting particles, glossy reflections, luxury product commercial.',
   },
   {
-    id: 'take-01',
-    label: 'TAKE 01',
-    image: '/images/take-01.jpg',
-    position: '50% 28%',
-    time: '0:05',
-    state: 'ready',
-  },
-  {
-    id: 'take-04',
-    label: 'TAKE 04',
-    image: '/images/take-04.jpg',
-    position: '50% 45%',
-    time: '0:08',
-    state: 'rendering',
-    progress: 64,
+    label: 'Runner at dawn',
+    prompt: 'A runner sprinting along a misty ridge at dawn, low angle tracking shot, golden sunlight flaring over the horizon, slow motion, cinematic atmosphere.',
   },
 ]
 

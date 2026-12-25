@@ -2,6 +2,7 @@
 import {
   Aperture,
   Dices,
+  Loader2,
   Pencil,
   RectangleHorizontal,
   RectangleVertical,
@@ -9,34 +10,62 @@ import {
   Sparkles,
   Square,
   Volume2,
-  X,
 } from '@lucide/vue'
-import { PROMPT_SUGGESTIONS, PROMPT_TEXT } from '~/data/openstudio'
+import {
+  ASPECT_RATIOS,
+  DURATION_OPTIONS,
+  PROMPT_SUGGESTIONS,
+  STUDIO_MODEL,
+  type AspectRatio,
+  type DurationOption,
+} from '~/data/openstudio'
+import { formatTime, useStudio } from '~/composables/useStudio'
 
 const tab = ref('create')
-const prompt = ref(PROMPT_TEXT)
-const aspect = ref('16:9')
-const length = ref('8s')
-const audio = ref(true)
+const studio = useStudio()
+const { prompt, generateAudio, isGenerating, renderingTake } = studio
 
-const aspectOptions = [
-  { value: '16:9', label: 'Landscape', icon: RectangleHorizontal },
-  { value: '9:16', label: 'Portrait', icon: RectangleVertical },
-  { value: '1:1', label: 'Square', icon: Square },
-]
+const aspectIcons = {
+  '16:9': RectangleHorizontal,
+  '9:16': RectangleVertical,
+  '1:1': Square,
+} as const
 
-const lengthOptions = ['5s', '8s', '12s']
+const aspectModel = computed({
+  get: () => studio.aspectRatio.value,
+  set: (value: string) => {
+    studio.aspectRatio.value = value as AspectRatio
+  },
+})
+
+const lengthModel = computed({
+  get: () => `${studio.duration.value}s`,
+  set: (value: string) => {
+    const parsed = Number.parseInt(value, 10)
+    if ((DURATION_OPTIONS as readonly number[]).includes(parsed)) {
+      studio.duration.value = parsed as DurationOption
+    }
+  },
+})
 
 const models = [
-  { id: 'aperture-cinematic', name: 'Aperture 2.0', mode: 'Cinematic' },
-  { id: 'aperture-fast', name: 'Aperture 2.0', mode: 'Fast' },
-  { id: 'aperture-draft', name: 'Aperture 1.5', mode: 'Draft' },
+  { id: STUDIO_MODEL.id, name: STUDIO_MODEL.name, mode: STUDIO_MODEL.provider },
 ]
-const model = ref('aperture-cinematic')
-const selectedModel = computed(() => models.find(item => item.id === model.value) ?? models[0])
+const model = ref(STUDIO_MODEL.id)
+const selectedModel = computed(() => models.find(item => item.id === model.value) ?? models[0]!)
 
-const PROMPT_DISPLAY_OFFSET = 127 - PROMPT_TEXT.length
-const promptLength = computed(() => prompt.value.length + PROMPT_DISPLAY_OFFSET)
+const suggestionIndex = ref(-1)
+function applySuggestion(suggestion: (typeof PROMPT_SUGGESTIONS)[number]) {
+  studio.prompt.value = suggestion.prompt
+  suggestionIndex.value = PROMPT_SUGGESTIONS.findIndex(item => item.label === suggestion.label)
+}
+function surpriseMe() {
+  suggestionIndex.value = (suggestionIndex.value + 1) % PROMPT_SUGGESTIONS.length
+  studio.prompt.value = PROMPT_SUGGESTIONS[suggestionIndex.value]!.prompt
+}
+
+const promptLength = computed(() => prompt.value.length)
+const elapsedLabel = computed(() => formatTime(renderingTake.value?.elapsedSeconds ?? 0))
 </script>
 
 <template>
@@ -54,6 +83,7 @@ const promptLength = computed(() => prompt.value.length + PROMPT_DISPLAY_OFFSET)
         <TabsTrigger
           value="edit"
           class="h-8 flex-none gap-1.5 rounded-none border-0 bg-transparent px-0 text-sm leading-[18px] font-medium text-ash shadow-none transition-none hover:text-chalk data-[state=active]:bg-transparent! data-[state=active]:text-chalk data-[state=active]:shadow-[inset_0_-2px_0_#D8FF3E]! dark:bg-transparent dark:text-ash dark:data-[state=active]:bg-transparent! dark:data-[state=active]:text-chalk"
+          @click="navigateTo('/editor')"
         >
           <Pencil />
           Edit video
@@ -71,13 +101,13 @@ const promptLength = computed(() => prompt.value.length + PROMPT_DISPLAY_OFFSET)
         <span class="text-[10px] leading-3 font-semibold tracking-[0.1em] text-chalk">PRESET 01</span>
       </span>
 
-      <button
-        type="button"
+      <NuxtLink
+        to="/explore"
         class="absolute top-2.5 right-2.5 flex h-7 items-center gap-1.5 rounded-[9px] border border-[#F3F5EE33] bg-[#0809089E] px-2.5 text-xs leading-4 font-medium text-chalk transition-colors hover:bg-[#080908c0]"
       >
         <SlidersHorizontal class="size-3 shrink-0" />
         Change
-      </button>
+      </NuxtLink>
 
       <div class="absolute bottom-[13px] left-3.5 flex flex-col gap-0.5">
         <span class="font-display text-[19px] leading-6 font-semibold tracking-[-0.025em] text-chalk">Slow Push</span>
@@ -89,7 +119,11 @@ const promptLength = computed(() => prompt.value.length + PROMPT_DISPLAY_OFFSET)
     <div class="flex shrink-0 flex-col gap-2">
       <div class="flex h-5 items-center justify-between">
         <span class="text-[13px] leading-4 font-semibold text-chalk">Prompt</span>
-        <button type="button" class="flex items-center gap-[5px] text-xs leading-4 font-medium text-lime transition-opacity hover:opacity-80">
+        <button
+          type="button"
+          class="flex items-center gap-[5px] text-xs leading-4 font-medium text-lime transition-opacity hover:opacity-80"
+          @click="surpriseMe"
+        >
           <Dices class="size-3 shrink-0" />
           Surprise me
         </button>
@@ -99,7 +133,9 @@ const promptLength = computed(() => prompt.value.length + PROMPT_DISPLAY_OFFSET)
         <Textarea
           v-model="prompt"
           rows="4"
+          maxlength="600"
           aria-label="Prompt"
+          placeholder="Describe the shot you want to create..."
           class="h-[132px] resize-none rounded-[14px] border-line bg-surface px-3 pt-3 pb-6 text-[13px] leading-5 text-chalk focus-visible:border-line-strong focus-visible:ring-0 dark:bg-surface md:text-[13px]"
           style="field-sizing: fixed"
         />
@@ -111,30 +147,12 @@ const promptLength = computed(() => prompt.value.length + PROMPT_DISPLAY_OFFSET)
       <div class="flex h-[26px] shrink-0 items-center gap-[5px]">
         <button
           v-for="suggestion in PROMPT_SUGGESTIONS"
-          :key="suggestion"
+          :key="suggestion.label"
           type="button"
           class="flex h-[26px] shrink-0 items-center rounded-full border border-line bg-surface px-2 text-[11.5px] leading-[14px] text-ash whitespace-pre transition-colors hover:border-line-strong hover:text-chalk"
+          @click="applySuggestion(suggestion)"
         >
-          {{ suggestion }}
-        </button>
-      </div>
-    </div>
-
-    <!-- Starting frame -->
-    <div class="flex h-16 shrink-0 items-center gap-3">
-      <div class="relative size-16 shrink-0 overflow-hidden rounded-xl border border-line-strong">
-        <img src="/images/slow-push.jpg" alt="Starting frame" class="size-full object-cover object-[50%_32%]">
-        <span class="absolute top-1 right-1 grid size-[18px] place-items-center rounded-[9px] bg-[#080908B8]">
-          <X class="size-2 shrink-0 text-chalk" />
-        </span>
-      </div>
-      <div class="flex min-w-0 flex-1 flex-col gap-[3px]">
-        <span class="text-[13px] leading-4 font-semibold text-chalk">
-          Starting frame <span class="font-normal text-faint">· optional</span>
-        </span>
-        <span class="text-xs leading-4 text-ash">golden-hour.jpg</span>
-        <button type="button" class="w-fit text-[11.5px] leading-[14px] font-medium text-lime transition-opacity hover:opacity-80">
-          Replace frame
+          {{ suggestion.label }}
         </button>
       </div>
     </div>
@@ -175,18 +193,18 @@ const promptLength = computed(() => prompt.value.length + PROMPT_DISPLAY_OFFSET)
       <div class="flex flex-1 flex-col gap-1.5">
         <span class="h-4 text-[11.5px] leading-[14px] font-medium text-ash">Aspect</span>
         <ToggleGroup
-          v-model="aspect"
+          v-model="aspectModel"
           type="single"
           class="grid h-10 w-full grid-cols-3 gap-0.5 rounded-[11px] border border-line bg-surface p-[3px]"
         >
           <ToggleGroupItem
-            v-for="option in aspectOptions"
+            v-for="option in ASPECT_RATIOS"
             :key="option.value"
             :value="option.value"
             :aria-label="option.label"
             class="h-full min-w-0 rounded-lg px-0 text-ash hover:bg-[#232720] hover:text-chalk data-[state=on]:bg-[#2C3324]! data-[state=on]:text-lime!"
           >
-            <component :is="option.icon" />
+            <component :is="aspectIcons[option.value]" />
           </ToggleGroupItem>
         </ToggleGroup>
       </div>
@@ -194,17 +212,17 @@ const promptLength = computed(() => prompt.value.length + PROMPT_DISPLAY_OFFSET)
       <div class="flex flex-1 flex-col gap-1.5">
         <span class="h-4 text-[11.5px] leading-[14px] font-medium text-ash">Length</span>
         <ToggleGroup
-          v-model="length"
+          v-model="lengthModel"
           type="single"
           class="grid h-10 w-full grid-cols-3 gap-0.5 rounded-[11px] border border-line bg-surface p-[3px]"
         >
           <ToggleGroupItem
-            v-for="option in lengthOptions"
+            v-for="option in DURATION_OPTIONS"
             :key="option"
-            :value="option"
+            :value="`${option}s`"
             class="h-full min-w-0 rounded-lg px-0 text-xs font-medium text-ash hover:bg-[#232720] hover:text-chalk data-[state=on]:bg-[#2C3324]! data-[state=on]:font-semibold data-[state=on]:text-lime!"
           >
-            {{ option }}
+            {{ option }}s
           </ToggleGroupItem>
         </ToggleGroup>
       </div>
@@ -214,9 +232,11 @@ const promptLength = computed(() => prompt.value.length + PROMPT_DISPLAY_OFFSET)
     <div class="flex h-7 shrink-0 items-center gap-[9px]">
       <Volume2 class="size-[15px] shrink-0 text-ash" />
       <span class="text-[13px] leading-4 font-medium text-chalk">Native audio</span>
-      <span class="min-w-0 flex-1 truncate text-[11.5px] leading-[14px] text-faint">Ambient + sync</span>
+      <span class="min-w-0 flex-1 truncate text-[11.5px] leading-[14px] text-faint">
+        {{ generateAudio ? 'Synced audio' : 'Silent' }}
+      </span>
       <Switch
-        v-model="audio"
+        v-model="generateAudio"
         aria-label="Native audio"
         class="h-5! w-9! data-[state=checked]:bg-lime! data-[state=unchecked]:bg-[#2A2E27]! [&_[data-slot=switch-thumb]]:size-3.5! [&_[data-slot=switch-thumb]]:bg-lime-ink!"
       />
@@ -225,18 +245,22 @@ const promptLength = computed(() => prompt.value.length + PROMPT_DISPLAY_OFFSET)
     <!-- Generate button -->
     <Button
       class="h-[52px] w-full shrink-0 gap-2 rounded-[14px] bg-lime px-0 font-display text-[15.5px] leading-5 font-semibold tracking-[-0.01em] text-lime-ink hover:bg-lime/90"
+      :disabled="isGenerating || !prompt.trim()"
+      :aria-busy="isGenerating"
+      @click="studio.generate()"
     >
-      <Sparkles data-icon="inline-start" class="fill-current" />
-      Generate video
+      <Loader2 v-if="isGenerating" data-icon="inline-start" class="animate-spin" />
+      <Sparkles v-else data-icon="inline-start" class="fill-current" />
+      {{ isGenerating ? 'Generating video' : 'Generate video' }}
       <span class="flex h-6 items-center rounded-[7px] bg-lime-ink/15 px-2 text-[11.5px] leading-[14px] font-semibold">
-        {{ length }}
+        {{ isGenerating ? elapsedLabel : `${studio.duration.value}s` }}
       </span>
     </Button>
 
-    <!-- Autosave note -->
+    <!-- Provider note -->
     <div class="flex items-center gap-[7px]">
       <span class="size-[5px] shrink-0 rounded-[5px] bg-lime" />
-      <span class="text-[11.5px] leading-[14px] text-faint">Autosaves locally. Nothing leaves this device.</span>
+      <span class="text-[11.5px] leading-[14px] text-faint">Prompts are sent to OpenRouter.</span>
     </div>
   </aside>
 </template>
