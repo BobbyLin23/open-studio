@@ -30,9 +30,9 @@ OPENROUTER_API_KEY=your_key
 
 The route uses `https://openrouter.ai` by default. Set `OPENROUTER_API_ORIGIN` in `.env` if you use an EU or US OpenRouter origin.
 
-`POST /api/generate-video` validates the prompt, aspect ratio (`16:9`, `9:16`, `1:1`), duration (`5`–`15` seconds; the composer offers 5, 8, and 12), and audio toggle, then calls `experimental_generateVideo` with `minimax/hailuo-3` at **2K**. OpenRouter runs the job asynchronously, the AI SDK polls the job, and the route downloads the result with the authenticated OpenRouter request before returning the MP4. Hailuo 3 costs about **$0.13/second** of generated video, so a 5-second test is roughly $0.65. OpenRouter holds the estimated cost against your in-flight budget when the job starts.
+`POST /api/generate-video` validates the prompt, aspect ratio (`16:9`, `9:16`, `1:1`), duration (`5`–`15` seconds; the composer offers 5, 8, and 12), and audio toggle, then submits a **MiniMax Hailuo 3** (`minimax/hailuo-3`) job to OpenRouter at **2K** and immediately returns its job ID. The browser polls `GET /api/generate-video/:jobId` until the job completes, then downloads the finished MP4 from `GET /api/video/:jobId`.
 
-> Video generation can take several minutes. If you deploy to a serverless platform with short function limits, raise the route's maximum duration so renders have time to finish.
+Generating a video takes several minutes, so the app keeps each HTTP request short instead of holding one request open for the whole render. This avoids proxy or browser timeouts on platforms such as Railway. Hailuo 3 costs about **$0.13/second** of generated video, so a 5-second test is roughly $0.65. OpenRouter holds the estimated cost against your in-flight budget when the job starts.
 
 ## Development Server
 

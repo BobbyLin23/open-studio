@@ -113,11 +113,30 @@ export function useStudio() {
     }
   }
 
+  const JOB_POLL_INTERVAL_MS = 5_000
+  const MAX_POLL_TIME_MS = 15 * 60 * 1000
+
   interface GenerateOverrides {
     prompt?: string
     aspectRatio?: AspectRatio
     duration?: number
     generateAudio?: boolean
+  }
+
+  interface VideoRequestPayload {
+    jobId?: string
+    status?: string
+    videoUrl?: string
+    message?: string
+    statusMessage?: string
+  }
+
+  async function readVideoPayload(response: Response) {
+    return await response.json().catch(() => null) as VideoRequestPayload | null
+  }
+
+  function videoRequestError(response: Response, payload: VideoRequestPayload | null) {
+    return new Error(payload?.message || payload?.statusMessage || `Request failed with status ${response.status}.`)
   }
 
   async function generate(overrides: GenerateOverrides = {}) {
@@ -165,7 +184,7 @@ export function useStudio() {
     }, 1000)
 
     try {
-      const response = await fetch('/api/generate-video', {
+      const startResponse = await fetch('/api/generate-video', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
@@ -175,23 +194,46 @@ export function useStudio() {
           generateAudio: finalAudio,
         }),
       })
+      const startPayload = await readVideoPayload(startResponse)
+      if (!startResponse.ok) throw videoRequestError(startResponse, startPayload)
 
-      if (!response.ok) {
-        const payload = await response.json().catch(() => null)
-        throw new Error(payload?.message || payload?.statusMessage || `Request failed with status ${response.status}.`)
+      const jobId = startPayload?.jobId
+      if (!jobId) throw new Error('The server did not return a video job ID.')
+
+      const pollDeadline = Date.now() + MAX_POLL_TIME_MS
+      let videoUrl: string | undefined
+
+      while (Date.now() < pollDeadline) {
+        await new Promise(resolve => setTimeout(resolve, JOB_POLL_INTERVAL_MS))
+
+        const statusResponse = await fetch(`/api/generate-video/${encodeURIComponent(jobId)}`, {
+          headers: { accept: 'application/json' },
+        })
+        const statusPayload = await readVideoPayload(statusResponse)
+        if (!statusResponse.ok) throw videoRequestError(statusResponse, statusPayload)
+
+        if (statusPayload?.status === 'completed') {
+          videoUrl = statusPayload.videoUrl || `/api/video/${encodeURIComponent(jobId)}`
+          break
+        }
       }
 
-      const blob = await response.blob()
+      if (!videoUrl) throw new Error('Video generation timed out. Please try again.')
+
+      const videoResponse = await fetch(videoUrl)
+      if (!videoResponse.ok) throw videoRequestError(videoResponse, await readVideoPayload(videoResponse))
+
+      const blob = await videoResponse.blob()
       if (!blob.size) throw new Error('The server returned an empty video.')
 
-      const videoUrl = URL.createObjectURL(blob)
+      const objectUrl = URL.createObjectURL(blob)
       const current = takes.value.find(take => take.id === takeId)
       if (!current) {
-        URL.revokeObjectURL(videoUrl)
+        URL.revokeObjectURL(objectUrl)
         return
       }
 
-      current.videoUrl = videoUrl
+      current.videoUrl = objectUrl
       current.state = 'ready'
       current.completedAt = Date.now()
       current.elapsedSeconds = Math.floor((Date.now() - startedAt) / 1000)
